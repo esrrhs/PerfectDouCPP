@@ -9,6 +9,16 @@
 
 **PerfectDouCPP** 是一套高性能、工业级的纯 C++17 斗地主强化学习端到端自对弈训练与评测系统。
 
+## 对 DouZero 的战绩
+
+发布的权重是 **40 万**轮（`checkpoints/u400000`，学习率 3e-4，熵系数 0.03，Oracle 系数 0.2）。每 200 轮对 **DouZero-ADP** 打 1000 副牌（2000 局）。
+
+后期胜率贴在五成线上。35 万到 40 万轮的平均胜率是 **0.507**，平均 ADP 是 **-0.047**。最后一次评估（第 40 万轮）是 **胜率 0.500 / ADP -0.101**（地主胜率 0.443，农民胜率 0.557）。单次最好是第 359200 轮，**胜率 0.528 / ADP +0.082**。农民已经压过 DouZero，地主还差一点。
+
+![PerfectDou 对 DouZero 的评估曲线](checkpoints/u400000/eval_curve.png)
+
+权重在 `checkpoints/u400000/`：`actor0.pt`–`actor2.pt`、`critic0.pt`–`critic2.pt`，以及 `eval_curve.png` 和 `eval_vs_douzero.csv`。
+
 ### 算法渊源与致敬
 本项目在理论思想和规则体系上深度借鉴了斗地主强化学习领域的两项标杆工作：
 - **[DouZero](https://github.com/kwai/DouZero)**（ICML 2021, *Mastering DouDizhu with Self-Play Deep Reinforcement Learning*）：奠定了现代斗地主 AI 的基石。我们借鉴了其完备的腾讯斗地主 15 种牌型解析/压牌逻辑与特征张量化思想，并在系统内直接将其官方 DouZero-ADP 模型作为衡量我方策略水平的核心对战基线；

@@ -9,6 +9,16 @@
 
 **PerfectDouCPP** is a high-performance, production-grade, end-to-end self-play reinforcement learning and evaluation system for DouDizhu (Fighting the Landlord), written natively in **pure C++17** and powered by **LibTorch**.
 
+## Result vs DouZero
+
+The published checkpoint is **400,000** updates (`checkpoints/u400000`, lr 3e-4, entropy coef 0.03, oracle coef 0.2). Every 200 updates it played **DouZero-ADP** on 1,000 decks (2,000 games).
+
+Late training sits on the 50% line. Over updates 350,000–400,000 the mean win rate is **0.507** and the mean ADP is **-0.047**. The final eval (update 400,000) is **WP 0.500 / ADP -0.101** (landlord WP 0.443, peasant WP 0.557). The best single eval is update 359,200 at **WP 0.528 / ADP +0.082**. Peasants are ahead of DouZero; the landlord is still short.
+
+![PerfectDou vs DouZero evaluation curve](checkpoints/u400000/eval_curve.png)
+
+Weights in `checkpoints/u400000/`: `actor0.pt`–`actor2.pt`, `critic0.pt`–`critic2.pt`, plus `eval_curve.png` and `eval_vs_douzero.csv`.
+
 ---
 
 ### Lineage & Academic Heritage
