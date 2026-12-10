@@ -13,7 +13,7 @@
 
 The published checkpoint is **400,000** updates (`checkpoints/u400000`, lr 3e-4, entropy coef 0.03, oracle coef 0.2). Every 200 updates it played **DouZero-ADP** on 1,000 decks (2,000 games).
 
-Late training sits on the 50% line. Over updates 350,000–400,000 the mean win rate is **0.507** and the mean ADP is **-0.047**. The final eval (update 400,000) is **WP 0.500 / ADP -0.101** (landlord WP 0.443, peasant WP 0.557). The best single eval is update 359,200 at **WP 0.528 / ADP +0.082**. Peasants are ahead of DouZero; the landlord is still short.
+Late training sits on the 50% line. Over updates 350,000–400,000 the mean win rate is **0.507** and the mean ADP is **-0.047**. The final eval (update 400,000) is **WP 0.500 / ADP -0.101** (landlord WP 0.443, peasant WP 0.557). The best single eval is update 359,200 at **WP 0.528 / ADP +0.082**. Peasants are ahead of DouZero; the landlord is still short. The same hyperparameters continued past 400,000 updates. Through about 531,000 updates the mean after 400,000 is **WP 0.510 / ADP -0.029**, and after 500,000 it is about **0.512 / -0.01**. The curve below is the published 400,000-update checkpoint.
 
 ![PerfectDou vs DouZero evaluation curve](checkpoints/u400000/eval_curve.png)
 
@@ -84,7 +84,7 @@ The entire self-play reinforcement learning training loop operates as a tightly 
 ┌────────────────────────────────────────────────────────────────────────┐
 │          6. Embedded Async DouZero Evaluation & Monitoring             │
 │  Zero-overhead Model Deep Copy ──► Background Thread Duplicate Match   │
-│  Auto-rolling Old Snapshot Pruning ──► plot_eval.py Curve Rendering    │
+│  Snapshots kept by default; cap is optional ──► plot_eval.py curve     │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -126,7 +126,7 @@ The entire self-play reinforcement learning training loop operates as a tightly 
 ### 6. Embedded Asynchronous DouZero Evaluation
 - Deep-copies models every $N$ updates (default 200) into an independent background thread.
 - Performs duplicate match evaluations (swapping seats on the same deck) against a DouZero TCP inference server.
-- Automatically prunes oldest snapshots (`--eval-max-snapshots`) to prevent disk exhaustion.
+- Saves an eval snapshot each time. `--eval-max-snapshots` defaults to 0 and keeps every snapshot; a positive value keeps only the newest ones.
 - Results are logged to CSV for live plotting via `tools/plot_eval.py`.
 
 ---
@@ -216,8 +216,8 @@ scripts\stop_all.bat            :: Stop all services
 Each update produces structured metrics:
 
 ```
-upd  500 | wall 3.8s learn 0.42s games 768 mb 2048 ep 2,2,2/2 | WP 0.532 ADP   0.15 (pure WP 0.548 ADP   0.21 [550 g]) bomb/g 0.35 moves/g 51.2 | lr 3.00e-04 ent 0.852/0.710/0.708 vL    1.15/   0.32/   0.34 kl 0.0018/0.0015/0.0016 cf 0.04/0.03/0.03 | train_n 14820/11610/11590
-[eval u500] done games 2000 | WP 0.565 ADP 0.380 | landlord WP 0.580 ADP 0.450 | peasant WP 0.550 ADP 0.310
+upd 531465 | wall 8.2s learn 3.17s games 2048 mb 2048 ep 2,2,2/2 | WP 0.430 ADP   -0.35 (pure WP 0.428 ADP   -0.32 [1650 g]) bomb/g 0.45 moves/g 32.3 | lr 3.00e-04 ent 0.289/0.243/0.277 vL    0.93/   0.20/   0.20 kl 0.0016/0.0009/0.0016 cf 0.01/0.01/0.01 | train_n 20733/19575/19078
+[eval u531400] done games 2000 | WP 0.521 ADP 0.014 | landlord WP 0.476 ADP -0.118 | peasant WP 0.566 ADP 0.146
 ```
 
 - **WP / ADP**: Landlord win rate and average difference points against mixed league opponents.
@@ -249,11 +249,11 @@ python tools/plot_eval.py \
 ## Practical Training Tips vs DouZero
 
 1. **Two-Stage Oracle Reward Curriculum**:
-   - *Phase 1 (Warmup & Mid-stage, updates 0 ~ 50,000)*: Enable Oracle rewards (`--oracle-reward 1 --oracle-coef 0.2`). Step-level $\Delta Adv$ dense rewards help agents quickly grasp card combination hierarchies, suppression, and efficient hand clearing.
-   - *Phase 2 (Late-stage mastery)*: Lower the coefficient (`--oracle-coef 0.05` or `0`). Because Oracle does not account for bomb doubling ($2^{\text{bombs}}$) or peasant sacrifice cooperation, pure ADP terminal rewards optimize for explosive point maximization against DouZero.
+   - *Phase 1 (Warmup & Mid-stage, updates 0 ~ 50,000)*: Oracle rewards are on by default (`--oracle-coef 0.2`). Step-level $\Delta Adv$ dense rewards help agents quickly grasp card combination hierarchies, suppression, and efficient hand clearing.
+   - *Phase 2 (optional later experiment)*: Oracle ignores bomb doubling and peasant sacrifice, so `--oracle-coef 0.05` or `0` is a reasonable trial. The published run and its continuation kept `0.2`, and the win rate flattened near 0.51 instead of pulling further ahead.
 2. **Compute Scale Perspective**:
    - Official DouZero ADP weights were trained using Deep Monte Carlo across hundreds of CPU/GPU cores over hundreds of millions of game steps.
-   - PerfectDou achieves higher theoretical ceiling through omniscient Critic distillation and 10-step LSTM history tracking, but requires sufficient rollout steps (tens of thousands of updates) for strategy consolidation.
+   - The omniscient Critic, 621-dimensional actions, and 10-step LSTM supply card-play gradients. They do not guarantee a rising win rate against DouZero. Early results fluctuate, and a long run can flatten near the opponent. This run flattened just above 50% after 400,000 updates.
 3. **Duplicate Match Protocol**:
    - Always evaluate using duplicate matches (both sides play identical decks from both Landlord and Peasant perspectives) to eliminate deal variance.
 4. **Resumption Golden Rule**:
@@ -269,8 +269,8 @@ python tools/plot_eval.py \
 | `--backend <B>` | `cpu` | **Hardware backend (`cuda` / `mps` / `cpu`)** |
 | `--out <DIR>` | `ckpt_long` | **Output directory for weights, optimizer moments, and logs** |
 | `--updates N` | 100000 | Total PPO update steps |
-| `--games N` | 768 | Games collected per update cycle (recommended 512–1024) |
-| `--threads N` | CPU cores | Number of concurrent self-play rollout threads |
+| `--games N` | 768 | Games collected per update. Default 768; 2048 was faster on the measured 16-thread laptop |
+| `--threads N` | min(cores, 16) | Concurrent self-play rollout threads, capped at 16 |
 | `--seed <S>` | 1 | Global PRNG seed for deterministic reproduction |
 | `--hidden H` | 256 | MLP hidden dimension size |
 | `--lstm-hidden H`| 128 | LSTM hidden state sequence dimension |
@@ -281,7 +281,7 @@ python tools/plot_eval.py \
 | `--clip N` | 0.2 | PPO policy ratio clipping threshold $\epsilon$ |
 | `--target-kl N` | 0.03 | Adaptive KL divergence threshold for early stopping |
 | `--gamma / --lambda` | 1.0 / 0.95 | GAE discount factor and variance trade-off parameter |
-| **`--oracle-reward`** | **1** | **Enable dense Oracle step-difference rewards** |
+| **`--oracle-reward`** | **on** | **Flag, not a number. `--no-oracle-reward` disables the step-difference reward** |
 | **`--oracle-coef`** | **0.2** | **Oracle difference reward scaling coefficient** |
 | `--pool-size N` | 16 | League rolling snapshot pool size |
 | `--archive-size N`| 16 | League geometric sparse long-term archive size |
@@ -292,7 +292,7 @@ python tools/plot_eval.py \
 | **`--eval-every N`** | **200** | **DouZero evaluation frequency (0 to disable)** |
 | **`--eval-decks D`** | **1000** | **Decks per evaluation cycle (1000 duplicate decks = 2000 games)** |
 | **`--eval-port P`** | **18765**| **DouZero TCP inference server port** |
-| **`--eval-max-snapshots N`**| **0** | **Max eval checkpoints kept on disk (0 for unlimited; prevents disk overflow)** |
+| **`--eval-max-snapshots N`**| **0** | **Eval snapshots to keep (0 keeps all; a positive N keeps the newest N)** |
 
 ---
 

@@ -1,10 +1,9 @@
-// PerfectDou CPP — self-play PPO training entry point (LibTorch Async Buffer Architecture).
+// PerfectDou CPP — synchronous on-policy PPO training entry point (LibTorch).
 //
-// Asynchronous Replay Buffer architecture:
-//   * CPU Rollout workers stream episodes into a high-capacity ring replay buffer
-//   * GPU PPOLearner continuously consumes mini-batches from the buffer without blocking
-//   * Non-blocking snapshot mechanism updates worker actors periodically (controlled policy lag)
-//   * Completely decouples CPU simulation from GPU tensor training
+// Each update is one synchronous cycle:
+//   * CPU rollout threads collect a fresh batch from the current policy
+//   * The PPO learner optimizes that batch on the selected device
+//   * Updated weights are copied back to the CPU actors before the next batch
 //
 // Example:
 //   perfectdou_train --updates 200 --games 256 --threads 8 --out ckpt
