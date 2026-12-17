@@ -17,7 +17,17 @@ The final eval at update 600,000 is **WP 0.516 / ADP +0.011** (landlord WP 0.456
 
 ![PerfectDou vs DouZero evaluation curve](checkpoints/u600000/eval_curve.png)
 
-Weights in `checkpoints/u600000/`: `actor0.pt`–`actor2.pt`, `critic0.pt`–`critic2.pt`, plus `eval_curve.png` and `eval_vs_douzero.csv`.
+`checkpoints/u600000/` contains `actor0.pt`–`actor2.pt`, `critic0.pt`–`critic2.pt`, Adam moments `opt0.pt`–`opt2.pt`, the league pool `hist_pool/`, plus `eval_curve.png` and `eval_vs_douzero.csv`.
+
+Resuming reads update 600000 and continues at **600001**. `--updates` must be greater than 600000, or the process exits immediately. Write to a new directory so `checkpoints/u600000` stays unchanged.
+
+```bash
+./build/perfectdou_train --backend cuda --updates 800000 \
+    --threads 16 --games 2048 --mb 2048 \
+    --resume checkpoints/u600000 --out ckpt_resume
+```
+
+The learning rate 3e-4, entropy coefficient 0.03, oracle coefficient 0.2, and seed 1 are the program defaults and match this run.
 
 ---
 

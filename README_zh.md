@@ -17,7 +17,17 @@
 
 ![PerfectDou 对 DouZero 的评估曲线](checkpoints/u600000/eval_curve.png)
 
-权重在 `checkpoints/u600000/`：`actor0.pt`–`actor2.pt`、`critic0.pt`–`critic2.pt`，以及 `eval_curve.png` 和 `eval_vs_douzero.csv`。
+权重在 `checkpoints/u600000/`：`actor0.pt`–`actor2.pt`、`critic0.pt`–`critic2.pt`、Adam 动量 `opt0.pt`–`opt2.pt`、联赛对手池 `hist_pool/`，以及 `eval_curve.png` 和 `eval_vs_douzero.csv`。
+
+从这份检查点续训会读到第 600000 轮，下一轮是 **600001**。`--updates` 必须大于 600000，否则会立刻退出。输出写到新目录，不要覆盖 `checkpoints/u600000`。
+
+```bash
+./build/perfectdou_train --backend cuda --updates 800000 \
+    --threads 16 --games 2048 --mb 2048 \
+    --resume checkpoints/u600000 --out ckpt_resume
+```
+
+学习率 3e-4、熵系数 0.03、Oracle 系数 0.2、种子 1 都是程序默认值，和这次训练一致。
 
 ### 算法渊源与致敬
 本项目在理论思想和规则体系上深度借鉴了斗地主强化学习领域的两项标杆工作：
