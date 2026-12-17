@@ -13,7 +13,7 @@
 
 The published checkpoint is **600,000** updates (`checkpoints/u600000`, lr 3e-4, entropy coef 0.03, oracle coef 0.2). Every 200 updates it played **DouZero-ADP** on 1,000 decks (2,000 games).
 
-Over updates 500,000–600,000 the mean win rate is **0.513** and the mean ADP is **-0.007**. Over 590,000–600,000 it is **0.516 / +0.011**. The final eval (update 600,000) is **WP 0.516 / ADP +0.011** (landlord WP 0.456, peasant WP 0.577). The best single win rate is update 561,600 at **0.532**. Peasants stay ahead of DouZero; the landlord is about **0.46**.
+The final eval at update 600,000 is **WP 0.516 / ADP +0.011** (landlord WP 0.456, peasant WP 0.577).
 
 ![PerfectDou vs DouZero evaluation curve](checkpoints/u600000/eval_curve.png)
 
@@ -250,10 +250,10 @@ python tools/plot_eval.py \
 
 1. **Two-Stage Oracle Reward Curriculum**:
    - *Phase 1 (Warmup & Mid-stage, updates 0 ~ 50,000)*: Oracle rewards are on by default (`--oracle-coef 0.2`). Step-level $\Delta Adv$ dense rewards help agents quickly grasp card combination hierarchies, suppression, and efficient hand clearing.
-   - *Phase 2 (optional later experiment)*: Oracle ignores bomb doubling and peasant sacrifice, so `--oracle-coef 0.05` or `0` is a reasonable trial. The published 600,000-update run kept `0.2`. After 500,000 updates the mean stayed near **WP 0.513 / ADP -0.007** instead of pulling further ahead.
+   - *Phase 2 (optional later experiment)*: Oracle ignores bomb doubling and peasant sacrifice, so `--oracle-coef 0.05` or `0` is a reasonable trial. The published 600,000-update run kept `0.2`.
 2. **Compute Scale Perspective**:
    - Official DouZero ADP weights were trained using Deep Monte Carlo across hundreds of CPU/GPU cores over hundreds of millions of game steps.
-   - The omniscient Critic, 621-dimensional actions, and 10-step LSTM supply card-play gradients. They do not guarantee a rising win rate against DouZero. Early results fluctuate, and a long run can flatten near the opponent. This run reached 600,000 updates and, after 500,000, stayed near **WP 0.513** with ADP around 0.
+   - The omniscient Critic, 621-dimensional actions, and 10-step LSTM supply card-play gradients. They do not guarantee a rising win rate against DouZero. Early results fluctuate, and a long run can flatten near the opponent. This run reached 600,000 updates without the win rate pulling further ahead.
 3. **Duplicate Match Protocol**:
    - Always evaluate using duplicate matches (both sides play identical decks from both Landlord and Peasant perspectives) to eliminate deal variance.
 4. **Resumption Golden Rule**:
